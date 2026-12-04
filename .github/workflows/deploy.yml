@@ -1,0 +1,78 @@
+name: Deploy to Azure App Service
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Lint code
+        run: npm run lint
+        continue-on-error: true
+      
+      - name: Build frontend
+        run: npm run build
+      
+      - name: Prepare deployment
+        run: |
+          mkdir -p deploy/dist
+          mkdir -p deploy/server
+          cp -r dist/* deploy/dist/
+          cp server/api.js deploy/server/
+          cp package.json deploy/
+          cp .env.production deploy/.env
+      
+      - name: Create web.config for Azure
+        run: |
+          cat > deploy/web.config << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <configuration>
+            <system.webServer>
+              <rewrite>
+                <rules>
+                  <rule name="React Routes" stopProcessing="true">
+                    <match url="^(?!.*\.(js|css|html|png|jpg|jpeg|gif|svg|ico|woff|woff2)$).*$" />
+                    <conditions>
+                      <add input="{REQUEST_FILENAME}" matchType="IsFile" negate="true" />
+                      <add input="{REQUEST_FILENAME}" matchType="IsDirectory" negate="true" />
+                    </conditions>
+                    <action type="Rewrite" url="/" />
+                  </rule>
+                </rules>
+              </rewrite>
+              <staticContent>
+                <mimeMap fileExtension=".json" mimeType="application/json" />
+                <mimeMap fileExtension=".webp" mimeType="image/webp" />
+              </staticContent>
+            </system.webServer>
+          </configuration>
+          EOF
+      
+      - name: Deploy to Azure
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: 'diec-core'
+          publish-profile: ${{ secrets.AZURE_PUBLISH_PROFILE }}
+          package: deploy
+      
+      - name: Post deployment verification
+        run: |
+          curl -f https://diec-core.azurewebsites.net/api/health || exit 1
