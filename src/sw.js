@@ -5,12 +5,15 @@ const URLS_TO_CACHE = [
   '/manifest.webmanifest'
 ]
 
+// Workbox manifest injection point
+self.__WB_MANIFEST
+
 self.addEventListener('install', (event) => {
   console.log('🔧 Service Worker installing...')
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
       console.log('💾 Caching app shell')
-      return cache.addAll(URLS_TO_CACHE)
+      return cache.addAll(URLS_TO_CACHE).catch(() => {})
     })
   )
   self.skipWaiting()
@@ -37,12 +40,9 @@ self.addEventListener('fetch', (event) => {
   const { request } = event
   const url = new URL(request.url)
 
-  // Estrategia: Network First para API, Cache First para assets
   if (url.pathname.startsWith('/api/')) {
-    // API: Network First
     event.respondWith(networkFirst(request))
   } else if (request.method === 'GET') {
-    // Assets: Cache First
     event.respondWith(cacheFirst(request))
   }
 })
@@ -81,7 +81,6 @@ async function cacheFirst(request) {
   }
 }
 
-// Background Sync
 self.addEventListener('sync', (event) => {
   if (event.tag === 'sync-data') {
     event.waitUntil(syncData())
@@ -99,7 +98,6 @@ async function syncData() {
   }
 }
 
-// Push Notifications
 self.addEventListener('push', (event) => {
   const options = {
     body: event.data?.text() || 'Nueva notificación de DIEC Core',
