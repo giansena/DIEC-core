@@ -115,7 +115,8 @@ Si prefieres desplegar directamente sin GitHub Actions:
 az login
 
 # 3. Compilar
-npm run build
+
+ $ npm run build
 
 # 4. Desplegar usando ZIP
 zip -r diec-core.zip dist/ node_modules/ package.json server.js
