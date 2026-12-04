@@ -21,6 +21,18 @@ export default defineConfig({
         start_url: '/',
         icons: [
           {
+            src: '/icon.png',
+            sizes: '1024x1024',
+            type: 'image/png',
+            purpose: 'any'
+          },
+          {
+            src: '/icon.png',
+            sizes: '1024x1024',
+            type: 'image/png',
+            purpose: 'maskable'
+          },
+          {
             src: '/favicon.svg',
             sizes: 'any',
             type: 'image/svg+xml',
