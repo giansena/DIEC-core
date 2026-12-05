@@ -1,5 +1,5 @@
 @echo off
-setlocal
+setlocal enabledelayedexpansion
 
 REM Definir variables
 set DEPLOYMENT_SOURCE=%CD%
@@ -12,8 +12,8 @@ REM Node Modules Setup
 set NPM_CMD=call npm
 
 echo.
-echo Installing npm modules...
-%NPM_CMD% install
+echo Installing npm dependencies...
+%NPM_CMD% install --production
 if !ERRORLEVEL! NEQ 0 goto error
 
 echo.
@@ -30,4 +30,3 @@ echo An error occurred during deployment.
 exit /b 1
 
 :end
-

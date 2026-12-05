@@ -1,20 +1,30 @@
-import express from 'express';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import express from "express";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 const app = express();
-const PORT = process.env.PORT || 8080;
+const port = process.env.PORT || 8080;
+const distPath = path.join(__dirname, "dist");
 
-// Servir archivos estáticos desde dist/
-app.use(express.static(path.join(__dirname, 'dist')));
-
-// Ruta por defecto para SPA - redirige a index.html para todas las rutas
-app.get('*', (req, res) => {
-  res.sendFile(path.join(__dirname, 'dist', 'index.html'));
+app.get("/health", (_req, res) => {
+  res.status(200).json({ status: "ok", node: process.version });
 });
 
-app.listen(PORT, () => {
-  console.log(`🚀 Server running on port ${PORT}`);
-  console.log(`📍 Serving SPA from: ${path.join(__dirname, 'dist')}`);
+if (fs.existsSync(distPath)) {
+  app.use(express.static(distPath));
+  app.get("*", (_req, res) => {
+    res.sendFile(path.join(distPath, "index.html"));
+  });
+} else {
+  app.get("*", (_req, res) => {
+    res.status(200).send("DIEC-core Node server running cleanly.");
+  });
+}
+
+app.listen(port, "0.0.0.0", () => {
+  console.log(`Server listening on port ${port}`);
 });

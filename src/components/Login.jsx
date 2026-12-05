@@ -77,8 +77,7 @@ function Login({ onLogin }) {
         </div>
 
         <div className="login-header">
-          <h1>DIEC Core</h1>
-          <p>Sistema de Gestión</p>
+          <h1>DIEC <span className="login-core">core</span></h1>
         </div>
 
         <form onSubmit={handleSubmit} className="login-form">
@@ -125,15 +124,10 @@ function Login({ onLogin }) {
             className="login-button"
             disabled={isLoading || !username || !password}
           >
-            {isLoading ? '⏳ Verificando...' : '🔓 Inicia sesión'}
+            {isLoading ? 'Verificando...' : 'Inicia sesión'}
           </button>
         </form>
 
-        <div className="login-footer">
-          <p className="hint">
-            💡 Usa uno de los 6 usuarios predefinidos
-          </p>
-        </div>
       </div>
     </div>
   )

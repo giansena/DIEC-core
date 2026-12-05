@@ -53,7 +53,7 @@ function Dashboard({ user, onLogout }) {
             </div>
           </div>
           <button className="logout-button" onClick={handleLogout}>
-            🚪 Cerrar sesión
+            Cerrar sesión
           </button>
         </div>
       </header>

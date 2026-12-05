@@ -182,7 +182,7 @@
 
 .section-card p {
   font-size: 13px;
-  color: #9ca3af;
+  color: #6b7280;
   margin: 0;
   flex: 1;
 }
@@ -277,7 +277,7 @@
 
 .section-placeholder {
   font-size: 14px;
-  color: #9ca3af;
+  color: #6b7280;
   margin: 0 0 24px 0;
 }
 
@@ -287,7 +287,7 @@
   border: 2px dashed #e5e4e7;
   border-radius: 8px;
   text-align: center;
-  color: #9ca3af;
+  color: #6b7280;
   font-size: 14px;
 }
 
