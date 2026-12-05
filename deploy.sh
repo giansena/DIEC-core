@@ -2,7 +2,7 @@
 set -e
 
 echo "Installing npm dependencies..."
-npm install
+npm ci --production=false
 
 echo "Building application..."
 npm run build
