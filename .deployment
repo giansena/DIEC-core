@@ -1,2 +1,4 @@
 [config]
 command = deploy.cmd
+SCM_COMMIT_ID = {0}
+SCM_BRANCH = {1}

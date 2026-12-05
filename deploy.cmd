@@ -1,19 +1,33 @@
 @echo off
+setlocal
 
-REM Install npm dependencies
-call npm install
+REM Definir variables
+set DEPLOYMENT_SOURCE=%CD%
+set DEPLOYMENT_TARGET=%DEPLOYMENT_SOURCE%
 
-REM Build the application
-call npm run build
+echo Deployment source: %DEPLOYMENT_SOURCE%
+echo Deployment target: %DEPLOYMENT_TARGET%
 
-REM Copy web.config to dist if exists
-if exist "public\web.config" (
-    copy public\web.config dist\web.config
-)
+REM Node Modules Setup
+set NPM_CMD=call npm
 
-REM Copy server.js to dist
-if exist "server.js" (
-    copy server.js dist\server.js
-)
+echo.
+echo Installing npm modules...
+%NPM_CMD% install
+if !ERRORLEVEL! NEQ 0 goto error
 
+echo.
+echo Building application...
+%NPM_CMD% run build
+if !ERRORLEVEL! NEQ 0 goto error
+
+echo.
 echo Deployment completed successfully
+goto end
+
+:error
+echo An error occurred during deployment.
+exit /b 1
+
+:end
+
