@@ -7,9 +7,23 @@ const RAMAS = [
   { id: 'INGRESO', label: 'Ingreso' }
 ];
 
-const SUBCATEGORIAS_DIEC = [
-  { id: 'GASTOS_LOGISTICA', label: 'Gastos logística' },
-  { id: 'MOVIMIENTOS_INTERNOS', label: 'Movimientos internos (entregué a)' },
+const MEDIOS_PAGO = [
+  { id: 'TRANSFERENCIA', label: 'Transferencia' },
+  { id: 'EFECTIVO', label: 'Efectivo' },
+  { id: 'DEBITO', label: 'Débito' },
+  { id: 'TARJETA_CREDITO', label: 'Tarjeta de Crédito' },
+  { id: 'E_CHEQ', label: 'E-Cheq' },
+  { id: 'DOLARES', label: 'Dólares (USD)' }
+];
+
+const ORIGENES_FONDOS = [
+  { id: 'CAJA_CHICA_DIEC_SAS', label: 'Caja Chica DIEC SAS' },
+  { id: 'FONDOS_PROPIOS', label: 'Fondos Propios' }
+];
+
+const SUBTIPOS_DIEC = [
+  { id: 'LOGISTICA', label: 'Logística' },
+  { id: 'MOVIMIENTO_INTERNO', label: 'Movimiento Interno (Entregué a)' },
   { id: 'ADMINISTRACION', label: 'Administración' }
 ];
 
@@ -19,39 +33,37 @@ export default function App() {
   const [tab, setTab] = useState('cargar');
   const [catalogos, setCatalogos] = useState({
     usuarios: [],
-    clientes: [],
+    destinos: [],
     obras: [],
-    rubrosMateriales: [],
-    prestadores: [],
-    entidadesInternas: [],
-    mediosPago: [],
-    origenesFondos: []
+    rubros: [],
+    prestadores: []
   });
   const [movimientos, setMovimientos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState(null);
 
-  // Estado del formulario
   const [usuarioId, setUsuarioId] = useState(() => localStorage.getItem('diec_usuario_id') || '');
-  const [fecha, setFecha] = useState(hoyISO);
+  const [fechaOperacion, setFechaOperacion] = useState(hoyISO);
   const [tipoMovimiento, setTipoMovimiento] = useState('EGRESO_MATERIALES');
 
-  const [clienteId, setClienteId] = useState('');
+  const [destinoId, setDestinoId] = useState('');
   const [obraId, setObraId] = useState('');
-  const [rubroMaterialId, setRubroMaterialId] = useState('');
-  const [comercio, setComercio] = useState('');
+  const [obraTextoLibre, setObraTextoLibre] = useState('');
+  const [rubroId, setRubroId] = useState('');
+  const [comercioNombre, setComercioNombre] = useState('');
   const [prestadorId, setPrestadorId] = useState('');
-  const [subcategoriaDiec, setSubcategoriaDiec] = useState('GASTOS_LOGISTICA');
-  const [entidadInternaId, setEntidadInternaId] = useState('');
-  const [recibiDe, setRecibiDe] = useState('');
-  const [quienEntrego, setQuienEntrego] = useState('');
-  const [conceptoIngreso, setConceptoIngreso] = useState('');
+  const [operarioEmpresaLibre, setOperarioEmpresaLibre] = useState('');
+  const [subtipoDiec, setSubtipoDiec] = useState('LOGISTICA');
+  const [entregadoAUsuarioId, setEntregadoAUsuarioId] = useState('');
+  const [recibidoDeTipo, setRecibidoDeTipo] = useState('CLIENTE');
+  const [recibidoDeUsuarioId, setRecibidoDeUsuarioId] = useState('');
+  const [quienEntregoLibre, setQuienEntregoLibre] = useState('');
 
   const [detalle, setDetalle] = useState('');
-  const [monto, setMonto] = useState('');
-  const [medioPagoId, setMedioPagoId] = useState('');
-  const [origenFondosId, setOrigenFondosId] = useState('');
+  const [montoEntero, setMontoEntero] = useState('');
+  const [medioPago, setMedioPago] = useState('TRANSFERENCIA');
+  const [origenDestinoFondos, setOrigenDestinoFondos] = useState('CAJA_CHICA_DIEC_SAS');
 
   const cargarDatos = async () => {
     try {
@@ -59,11 +71,8 @@ export default function App() {
         fetch('/api/catalogos'),
         fetch('/api/movimientos?limit=30')
       ]);
-      const dataCat = await resCat.json();
-      const dataMov = await resMov.json();
-
-      if (resCat.ok) setCatalogos(dataCat);
-      if (resMov.ok) setMovimientos(dataMov);
+      if (resCat.ok) setCatalogos(await resCat.json());
+      if (resMov.ok) setMovimientos(await resMov.json());
     } catch {
       setFeedback({ type: 'error', text: 'No se pudo conectar con el servidor.' });
     } finally {
@@ -76,30 +85,23 @@ export default function App() {
   }, []);
 
   const obrasFiltradas = useMemo(() => {
-    if (!clienteId) return [];
-    return catalogos.obras.filter((o) => String(o.cliente_id) === String(clienteId));
-  }, [catalogos.obras, clienteId]);
+    if (!destinoId) return [];
+    return catalogos.obras.filter((o) => String(o.destino_id) === String(destinoId));
+  }, [catalogos.obras, destinoId]);
+
+  const rubrosFiltrados = useMemo(() => {
+    const mapaRama = {
+      EGRESO_MATERIALES: 'MATERIALES',
+      EGRESO_MANO_OBRA: 'MANO_DE_OBRA',
+      GASTO_MOVIMIENTO_DIEC: subtipoDiec === 'ADMINISTRACION' ? 'ADMIN_DIEC' : 'LOGISTICA_DIEC',
+      INGRESO: 'INGRESOS'
+    };
+    return catalogos.rubros.filter((r) => r.rama === mapaRama[tipoMovimiento]);
+  }, [catalogos.rubros, tipoMovimiento, subtipoDiec]);
 
   const handleUsuarioChange = (val) => {
     setUsuarioId(val);
     localStorage.setItem('diec_usuario_id', val);
-  };
-
-  const handleClienteChange = (val) => {
-    setClienteId(val);
-    setObraId('');
-  };
-
-  const limpiarCamposRama = () => {
-    setRubroMaterialId('');
-    setComercio('');
-    setPrestadorId('');
-    setEntidadInternaId('');
-    setRecibiDe('');
-    setQuienEntrego('');
-    setConceptoIngreso('');
-    setDetalle('');
-    setMonto('');
   };
 
   const handleSubmit = async (e) => {
@@ -107,24 +109,29 @@ export default function App() {
     setFeedback(null);
     setSubmitting(true);
 
+    const esObra = ['EGRESO_MATERIALES', 'EGRESO_MANO_OBRA'].includes(tipoMovimiento);
+    const esIngreso = tipoMovimiento === 'INGRESO';
+
     const payload = {
-      fecha,
+      fecha_operacion: fechaOperacion,
       usuario_id: usuarioId,
       tipo_movimiento: tipoMovimiento,
-      monto: Number(monto),
-      cliente_id: ['EGRESO_MATERIALES', 'EGRESO_MANO_OBRA'].includes(tipoMovimiento) ? clienteId : null,
-      obra_id: ['EGRESO_MATERIALES', 'EGRESO_MANO_OBRA'].includes(tipoMovimiento) ? obraId : null,
-      rubro_material_id: tipoMovimiento === 'EGRESO_MATERIALES' ? rubroMaterialId : null,
-      comercio: tipoMovimiento === 'EGRESO_MATERIALES' ? comercio : null,
-      prestador_id: tipoMovimiento === 'EGRESO_MANO_OBRA' ? prestadorId : null,
-      subcategoria_diec: tipoMovimiento === 'GASTO_MOVIMIENTO_DIEC' ? subcategoriaDiec : null,
-      entidad_interna_id: tipoMovimiento === 'GASTO_MOVIMIENTO_DIEC' ? entidadInternaId : null,
-      recibi_de: tipoMovimiento === 'INGRESO' ? recibiDe : null,
-      quien_entrego: tipoMovimiento === 'INGRESO' ? quienEntrego : null,
-      concepto_ingreso: tipoMovimiento === 'INGRESO' ? conceptoIngreso : null,
+      monto_entero: Number(montoEntero),
+      medio_pago: medioPago,
+      origen_destino_fondos: origenDestinoFondos,
       detalle,
-      medio_pago_id: medioPagoId,
-      origen_fondos_id: tipoMovimiento !== 'INGRESO' ? origenFondosId : null
+      destino_id: esObra || (esIngreso && recibidoDeTipo === 'CLIENTE') ? destinoId : null,
+      obra_id: esObra && obraId !== 'OTRA' ? obraId : null,
+      obra_texto_libre: esObra && obraId === 'OTRA' ? obraTextoLibre : null,
+      rubro_id: !(tipoMovimiento === 'GASTO_MOVIMIENTO_DIEC' && subtipoDiec === 'MOVIMIENTO_INTERNO') ? rubroId : null,
+      comercio_nombre: tipoMovimiento === 'EGRESO_MATERIALES' ? comercioNombre : null,
+      prestador_id: tipoMovimiento === 'EGRESO_MANO_OBRA' && prestadorId !== 'OTRO' ? prestadorId : null,
+      operario_empresa_libre: tipoMovimiento === 'EGRESO_MANO_OBRA' && prestadorId === 'OTRO' ? operarioEmpresaLibre : null,
+      subtipo_diec: tipoMovimiento === 'GASTO_MOVIMIENTO_DIEC' ? subtipoDiec : null,
+      entregado_a_usuario_id: tipoMovimiento === 'GASTO_MOVIMIENTO_DIEC' && subtipoDiec === 'MOVIMIENTO_INTERNO' ? entregadoAUsuarioId : null,
+      recibido_de_tipo: esIngreso ? recibidoDeTipo : null,
+      recibido_de_usuario_id: esIngreso && recibidoDeTipo === 'USUARIO_INTERNO' ? recibidoDeUsuarioId : null,
+      quien_entrego_libre: esIngreso ? quienEntregoLibre : null
     };
 
     try {
@@ -138,12 +145,15 @@ export default function App() {
       if (!res.ok) {
         setFeedback({ type: 'error', text: data.error || 'Error al registrar.' });
       } else {
-        setFeedback({ type: 'success', text: `Movimiento #${data.id} guardado.` });
-        limpiarCamposRama();
+        setFeedback({ type: 'success', text: `Movimiento #${data.id} guardado en Azure SQL.` });
+        setMontoEntero('');
+        setDetalle('');
+        setComercioNombre('');
+        setQuienEntregoLibre('');
         cargarDatos();
       }
     } catch {
-      setFeedback({ type: 'error', text: 'Error de red al guardar el movimiento.' });
+      setFeedback({ type: 'error', text: 'Error de red al guardar.' });
     } finally {
       setSubmitting(false);
     }
@@ -185,23 +195,16 @@ export default function App() {
         </button>
       </div>
 
-      {feedback && (
-        <div className={`alert ${feedback.type}`}>{feedback.text}</div>
-      )}
+      {feedback && <div className={`alert ${feedback.type}`}>{feedback.text}</div>}
 
       {tab === 'cargar' ? (
         <form onSubmit={handleSubmit}>
-          {/* CABECERA */}
           <div className="card">
             <div className="section-title">1. Cabecera</div>
             <div className="row-2">
               <div className="field">
                 <label>Soy *</label>
-                <select
-                  required
-                  value={usuarioId}
-                  onChange={(e) => handleUsuarioChange(e.target.value)}
-                >
+                <select required value={usuarioId} onChange={(e) => handleUsuarioChange(e.target.value)}>
                   <option value="">Seleccionar...</option>
                   {catalogos.usuarios.map((u) => (
                     <option key={u.id} value={u.id}>{u.nombre}</option>
@@ -213,8 +216,8 @@ export default function App() {
                 <input
                   type="date"
                   required
-                  value={fecha}
-                  onChange={(e) => setFecha(e.target.value)}
+                  value={fechaOperacion}
+                  onChange={(e) => setFechaOperacion(e.target.value)}
                 />
               </div>
             </div>
@@ -227,7 +230,10 @@ export default function App() {
                     key={r.id}
                     type="button"
                     className={`rama-pill ${tipoMovimiento === r.id ? 'selected' : ''}`}
-                    onClick={() => setTipoMovimiento(r.id)}
+                    onClick={() => {
+                      setTipoMovimiento(r.id);
+                      setRubroId('');
+                    }}
                   >
                     {r.label}
                   </button>
@@ -236,153 +242,194 @@ export default function App() {
             </div>
           </div>
 
-          {/* CAMPOS ESPECÍFICOS POR RAMA */}
           <div className="card">
             <div className="section-title">2. Detalle Operativo</div>
 
             {(tipoMovimiento === 'EGRESO_MATERIALES' || tipoMovimiento === 'EGRESO_MANO_OBRA') && (
               <>
                 <div className="field">
-                  <label>Cliente *</label>
+                  <label>Destino / Cliente *</label>
                   <select
                     required
-                    value={clienteId}
-                    onChange={(e) => handleClienteChange(e.target.value)}
+                    value={destinoId}
+                    onChange={(e) => {
+                      setDestinoId(e.target.value);
+                      setObraId('');
+                    }}
                   >
                     <option value="">Seleccionar cliente...</option>
-                    {catalogos.clientes.map((c) => (
-                      <option key={c.id} value={c.id}>{c.nombre}</option>
+                    {catalogos.destinos.map((d) => (
+                      <option key={d.id} value={d.id}>{d.nombre}</option>
                     ))}
                   </select>
                 </div>
 
                 <div className="field">
                   <label>Obra *</label>
-                  <select
-                    required
-                    disabled={!clienteId}
-                    value={obraId}
-                    onChange={(e) => setObraId(e.target.value)}
-                  >
-                    <option value="">
-                      {clienteId ? 'Seleccionar obra...' : 'Elegí un cliente primero'}
-                    </option>
+                  <select required disabled={!destinoId} value={obraId} onChange={(e) => setObraId(e.target.value)}>
+                    <option value="">{destinoId ? 'Seleccionar obra...' : 'Elegí un cliente primero'}</option>
                     {obrasFiltradas.map((o) => (
                       <option key={o.id} value={o.id}>{o.nombre}</option>
                     ))}
-                  </select>
-                </div>
-              </>
-            )}
-
-            {tipoMovimiento === 'EGRESO_MATERIALES' && (
-              <>
-                <div className="field">
-                  <label>Rubro de Materiales *</label>
-                  <select
-                    required
-                    value={rubroMaterialId}
-                    onChange={(e) => setRubroMaterialId(e.target.value)}
-                  >
-                    <option value="">Seleccionar rubro...</option>
-                    {catalogos.rubrosMateriales.map((r) => (
-                      <option key={r.id} value={r.id}>{r.nombre}</option>
-                    ))}
+                    {destinoId && <option value="OTRA">+ Escribir obra nueva...</option>}
                   </select>
                 </div>
 
-                <div className="field">
-                  <label>Comercio / Proveedor</label>
-                  <input
-                    type="text"
-                    placeholder="Ej: Casa de Electricidad / Corralón"
-                    value={comercio}
-                    onChange={(e) => setComercio(e.target.value)}
-                  />
-                </div>
+                {obraId === 'OTRA' && (
+                  <div className="field">
+                    <label>Nombre de la Obra *</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Ej: Tablero General Piso 2"
+                      value={obraTextoLibre}
+                      onChange={(e) => setObraTextoLibre(e.target.value)}
+                    />
+                  </div>
+                )}
               </>
-            )}
-
-            {tipoMovimiento === 'EGRESO_MANO_OBRA' && (
-              <div className="field">
-                <label>Prestador / Operario / Empresa *</label>
-                <select
-                  required
-                  value={prestadorId}
-                  onChange={(e) => setPrestadorId(e.target.value)}
-                >
-                  <option value="">Seleccionar prestador...</option>
-                  {catalogos.prestadores.map((p) => (
-                    <option key={p.id} value={p.id}>{p.nombre}</option>
-                  ))}
-                </select>
-              </div>
             )}
 
             {tipoMovimiento === 'GASTO_MOVIMIENTO_DIEC' && (
               <>
                 <div className="field">
-                  <label>Subcategoría *</label>
+                  <label>Subtipo DIEC *</label>
                   <select
                     required
-                    value={subcategoriaDiec}
-                    onChange={(e) => setSubcategoriaDiec(e.target.value)}
+                    value={subtipoDiec}
+                    onChange={(e) => {
+                      setSubtipoDiec(e.target.value);
+                      setRubroId('');
+                    }}
                   >
-                    {SUBCATEGORIAS_DIEC.map((s) => (
+                    {SUBTIPOS_DIEC.map((s) => (
                       <option key={s.id} value={s.id}>{s.label}</option>
                     ))}
                   </select>
                 </div>
 
-                <div className="field">
-                  <label>Rubro o Persona (Entregué a) *</label>
-                  <select
-                    required
-                    value={entidadInternaId}
-                    onChange={(e) => setEntidadInternaId(e.target.value)}
-                  >
-                    <option value="">Seleccionar...</option>
-                    {catalogos.entidadesInternas.map((ent) => (
-                      <option key={ent.id} value={ent.id}>{ent.nombre}</option>
-                    ))}
-                  </select>
-                </div>
+                {subtipoDiec === 'MOVIMIENTO_INTERNO' && (
+                  <div className="field">
+                    <label>Entregué a *</label>
+                    <select
+                      required
+                      value={entregadoAUsuarioId}
+                      onChange={(e) => setEntregadoAUsuarioId(e.target.value)}
+                    >
+                      <option value="">Seleccionar persona...</option>
+                      {catalogos.usuarios.map((u) => (
+                        <option key={u.id} value={u.id}>{u.nombre}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
               </>
             )}
 
             {tipoMovimiento === 'INGRESO' && (
               <>
                 <div className="field">
-                  <label>Recibí de *</label>
-                  <input
-                    type="text"
+                  <label>Recibí de (Tipo) *</label>
+                  <select
                     required
-                    placeholder="Cliente o entidad que paga"
-                    value={recibiDe}
-                    onChange={(e) => setRecibiDe(e.target.value)}
-                  />
+                    value={recibidoDeTipo}
+                    onChange={(e) => setRecibidoDeTipo(e.target.value)}
+                  >
+                    <option value="CLIENTE">Cliente / Destino</option>
+                    <option value="USUARIO_INTERNO">Usuario Interno DIEC</option>
+                    <option value="OTRO">Otro</option>
+                  </select>
                 </div>
 
-                <div className="field">
-                  <label>Quién entregó</label>
-                  <input
-                    type="text"
-                    placeholder="Persona física que entregó"
-                    value={quienEntrego}
-                    onChange={(e) => setQuienEntrego(e.target.value)}
-                  />
-                </div>
+                {recibidoDeTipo === 'CLIENTE' && (
+                  <div className="field">
+                    <label>Cliente *</label>
+                    <select required value={destinoId} onChange={(e) => setDestinoId(e.target.value)}>
+                      <option value="">Seleccionar cliente...</option>
+                      {catalogos.destinos.map((d) => (
+                        <option key={d.id} value={d.id}>{d.nombre}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                {recibidoDeTipo === 'USUARIO_INTERNO' && (
+                  <div className="field">
+                    <label>Usuario *</label>
+                    <select
+                      required
+                      value={recibidoDeUsuarioId}
+                      onChange={(e) => setRecibidoDeUsuarioId(e.target.value)}
+                    >
+                      <option value="">Seleccionar usuario...</option>
+                      {catalogos.usuarios.map((u) => (
+                        <option key={u.id} value={u.id}>{u.nombre}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
 
                 <div className="field">
-                  <label>Concepto *</label>
+                  <label>Quién entregó (Nombre / Referencia)</label>
                   <input
                     type="text"
-                    required
-                    placeholder="Ej: Anticipo obra / Certificado 1"
-                    value={conceptoIngreso}
-                    onChange={(e) => setConceptoIngreso(e.target.value)}
+                    placeholder="Ej: Administración Hospital / Transferencia"
+                    value={quienEntregoLibre}
+                    onChange={(e) => setQuienEntregoLibre(e.target.value)}
                   />
                 </div>
+              </>
+            )}
+
+            {!(tipoMovimiento === 'GASTO_MOVIMIENTO_DIEC' && subtipoDiec === 'MOVIMIENTO_INTERNO') && (
+              <div className="field">
+                <label>Rubro / Categoría *</label>
+                <select required value={rubroId} onChange={(e) => setRubroId(e.target.value)}>
+                  <option value="">Seleccionar rubro...</option>
+                  {rubrosFiltrados.map((r) => (
+                    <option key={r.id} value={r.id}>{r.nombre}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {tipoMovimiento === 'EGRESO_MATERIALES' && (
+              <div className="field">
+                <label>Comercio / Proveedor</label>
+                <input
+                  type="text"
+                  placeholder="Ej: Casa de Electricidad / Corralón"
+                  value={comercioNombre}
+                  onChange={(e) => setComercioNombre(e.target.value)}
+                />
+              </div>
+            )}
+
+            {tipoMovimiento === 'EGRESO_MANO_OBRA' && (
+              <>
+                <div className="field">
+                  <label>Prestador / Operario *</label>
+                  <select required value={prestadorId} onChange={(e) => setPrestadorId(e.target.value)}>
+                    <option value="">Seleccionar prestador...</option>
+                    {catalogos.prestadores.map((p) => (
+                      <option key={p.id} value={p.id}>{p.nombre}</option>
+                    ))}
+                    <option value="OTRO">+ Otro operario / empresa...</option>
+                  </select>
+                </div>
+
+                {prestadorId === 'OTRO' && (
+                  <div className="field">
+                    <label>Nombre Operario / Empresa *</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Nombre completo o razón social"
+                      value={operarioEmpresaLibre}
+                      onChange={(e) => setOperarioEmpresaLibre(e.target.value)}
+                    />
+                  </div>
+                )}
               </>
             )}
 
@@ -390,19 +437,18 @@ export default function App() {
               <label>Detalle / Observaciones</label>
               <textarea
                 rows="2"
-                placeholder="Descripción breve del movimiento..."
+                placeholder="Descripción breve..."
                 value={detalle}
                 onChange={(e) => setDetalle(e.target.value)}
               />
             </div>
           </div>
 
-          {/* IMPORTES Y MEDIOS */}
           <div className="card">
             <div className="section-title">3. Importe y Fondos</div>
 
             <div className="field">
-              <label>Monto Entero ($) *</label>
+              <label>Monto Entero *</label>
               <input
                 type="number"
                 inputMode="numeric"
@@ -411,40 +457,34 @@ export default function App() {
                 required
                 className="monto-input"
                 placeholder="0"
-                value={monto}
-                onChange={(e) => setMonto(e.target.value.replace(/\D/g, ''))}
+                value={montoEntero}
+                onChange={(e) => setMontoEntero(e.target.value.replace(/\D/g, ''))}
               />
             </div>
 
-            <div className="field">
-              <label>{tipoMovimiento === 'INGRESO' ? 'Forma de Ingreso *' : 'Medio de Pago *'}</label>
-              <select
-                required
-                value={medioPagoId}
-                onChange={(e) => setMedioPagoId(e.target.value)}
-              >
-                <option value="">Seleccionar...</option>
-                {catalogos.mediosPago.map((m) => (
-                  <option key={m.id} value={m.id}>{m.nombre}</option>
-                ))}
-              </select>
-            </div>
-
-            {tipoMovimiento !== 'INGRESO' && (
+            <div className="row-2">
               <div className="field">
-                <label>Origen de Fondos *</label>
-                <select
-                  required
-                  value={origenFondosId}
-                  onChange={(e) => setOrigenFondosId(e.target.value)}
-                >
-                  <option value="">Seleccionar cuenta / caja...</option>
-                  {catalogos.origenesFondos.map((o) => (
-                    <option key={o.id} value={o.id}>{o.nombre}</option>
+                <label>Medio de Pago *</label>
+                <select required value={medioPago} onChange={(e) => setMedioPago(e.target.value)}>
+                  {MEDIOS_PAGO.map((m) => (
+                    <option key={m.id} value={m.id}>{m.label}</option>
                   ))}
                 </select>
               </div>
-            )}
+
+              <div className="field">
+                <label>{tipoMovimiento === 'INGRESO' ? 'Destino Fondos *' : 'Origen Fondos *'}</label>
+                <select
+                  required
+                  value={origenDestinoFondos}
+                  onChange={(e) => setOrigenDestinoFondos(e.target.value)}
+                >
+                  {ORIGENES_FONDOS.map((o) => (
+                    <option key={o.id} value={o.id}>{o.label}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
           </div>
 
           <button type="submit" className="btn-submit" disabled={submitting}>
@@ -460,20 +500,19 @@ export default function App() {
             movimientos.map((m) => (
               <div key={m.id} className="mov-item">
                 <div>
-                  <div className="mov-title">
-                    {m.tipo_movimiento.replace(/_/g, ' ')}
-                  </div>
+                  <div className="mov-title">{m.tipo_movimiento.replace(/_/g, ' ')}</div>
                   <div className="mov-meta">
-                    {new Date(m.fecha).toLocaleDateString('es-AR')} • {m.usuario}
-                    {m.obra ? ` • ${m.obra}` : ''}
-                    {m.entidad_interna ? ` • ${m.entidad_interna}` : ''}
-                    {m.recibi_de ? ` • ${m.recibi_de}` : ''}
+                    {new Date(m.fecha_operacion).toLocaleDateString('es-AR')} • {m.usuario_carga}
+                    {m.destino_cliente ? ` • ${m.destino_cliente}` : ''}
+                    {m.obra ? ` (${m.obra})` : ''}
+                    {m.prestador ? ` • ${m.prestador}` : ''}
+                    {m.entregado_a_usuario ? ` → ${m.entregado_a_usuario}` : ''}
                     {m.detalle ? ` — ${m.detalle}` : ''}
                   </div>
                 </div>
                 <div className={`mov-amount ${m.tipo_movimiento === 'INGRESO' ? 'in' : 'out'}`}>
                   {m.tipo_movimiento === 'INGRESO' ? '+' : '-'}$
-                  {Number(m.monto_absoluto).toLocaleString('es-AR')}
+                  {Number(m.monto_entero).toLocaleString('es-AR')}
                 </div>
               </div>
             ))
