@@ -1,0 +1,64 @@
+-- ============================================================================
+-- DIEC CORE - 02_seed.sql
+-- Datos maestros iniciales normalizados
+-- ============================================================================
+
+INSERT INTO dbo.usuarios (nombre) VALUES
+(N'DAVID MAGLIONE'),
+(N'NATANIEL GOYECHEA'),
+(N'PAMELA PEREZ'),
+(N'ALEN GARCIA'),
+(N'ROBERTO MARTIN'),
+(N'GIAN SENA');
+
+INSERT INTO dbo.clientes (nombre) VALUES
+(N'DIEC SAS'),
+(N'RINALDO RUSCONNI'),
+(N'CLIENTE GENERAL');
+
+INSERT INTO dbo.obras (cliente_id, nombre)
+SELECT id, N'OBRA BASE / ADMINISTRACION' FROM dbo.clientes WHERE nombre = N'DIEC SAS'
+UNION ALL
+SELECT id, N'OBRA RUSCONNI PRINCIPAL' FROM dbo.clientes WHERE nombre = N'RINALDO RUSCONNI'
+UNION ALL
+SELECT id, N'OBRA GENERAL' FROM dbo.clientes WHERE nombre = N'CLIENTE GENERAL';
+
+INSERT INTO dbo.rubros_materiales (nombre) VALUES
+(N'ELECTRICIDAD Y TABLEROS'),
+(N'CABLES Y CONDUCTORES'),
+(N'OBRA CIVIL Y ARIDOS'),
+(N'HERRERIA Y ESTRUCTURAS'),
+(N'FERRETERIA Y CONSUMIBLES'),
+(N'ILUMINACION'),
+(N'OTROS MATERIALES');
+
+INSERT INTO dbo.prestadores (nombre, tipo) VALUES
+(N'CUADRILLA ELECTRICA DIEC', N'Operario'),
+(N'CUADRILLA CIVIL DIEC', N'Operario'),
+(N'SUBCONTRATISTA EXTERNO', N'Empresa');
+
+INSERT INTO dbo.entidades_internas (nombre) VALUES
+(N'DIEC SAS'),
+(N'PAMELA PEREZ'),
+(N'DAVID MAGLIONE'),
+(N'NATANIEL GOYECHEA'),
+(N'ALEN GARCIA'),
+(N'ROBERTO MARTIN'),
+(N'COMBUSTIBLE Y PEAJES'),
+(N'IMPUESTOS Y SERVICIOS'),
+(N'HONORARIOS ADMINISTRATIVOS');
+
+INSERT INTO dbo.medios_pago (nombre) VALUES
+(N'TRANSFERENCIA BANCARIA'),
+(N'EFECTIVO'),
+(N'TARJETA DE DEBITO'),
+(N'TARJETA DE CREDITO'),
+(N'ECHEQ / CHEQUE'),
+(N'MERCADO PAGO');
+
+INSERT INTO dbo.origenes_fondos (nombre) VALUES
+(N'CUENTA CORRIENTE DIEC SAS'),
+(N'CAJA CHICA OFICINA'),
+(N'CAJA EFECTIVO OBRA'),
+(N'FONDO RENDICION SOCIOS');
+GO
